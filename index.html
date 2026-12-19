@@ -768,9 +768,13 @@ window.openYearlyView = async () => {
         document.getElementById('end-date').value = keyToInput(ev.end || selectedDate);
         editIndex = i;
     };
-    // 입력칸에서 Enter = 저장 (한글 조합 중 Enter는 무시)
-    document.getElementById('event-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); window.addEvent(); }
+    // Enter = 저장. 한글 입력 중에도 한 번에 저장되도록 '눌렀다 뗄 때' 저장
+    // (알림창을 Enter로 닫을 때 다시 저장되지 않게, 입력칸에서 누른 Enter만 처리)
+    let enterDown = false;
+    const eventInput = document.getElementById('event-input');
+    eventInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); enterDown = true; } });
+    eventInput.addEventListener('keyup', (e) => {
+        if ((e.key === 'Enter' || e.keyCode === 13) && enterDown) { enterDown = false; window.addEvent(); }
     });
     window.selectColor = (c, el) => { selectedColor = c; document.querySelectorAll('.color-btn').forEach(b => b.style.border = 'none'); el.style.border = '2px solid #333'; };
     window.changeMonth = (n) => { currentMonth += n; if (currentMonth < 0) { currentMonth = 11; currentYear--; } else if (currentMonth > 11) { currentMonth = 0; currentYear++; } renderCalendar(); };
