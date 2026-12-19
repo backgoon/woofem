@@ -220,7 +220,7 @@
         <div id="modal-list" style="margin-bottom:20px; max-height:200px; overflow-y:auto; border: 1px solid #ddd; padding: 12px; border-radius: 12px; background: #fafafa;"></div>
         
         <div style="display: flex; flex-direction: column; gap: 12px;">
-            <input type="text" id="event-input" maxlength="100" placeholder="일정 내용을 입력하세요" style="width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 12px; box-sizing: border-box; font-size: 15px;">
+            <input type="text" id="event-input" maxlength="100" placeholder="일정 내용 입력 후 Enter" enterkeyhint="done" style="width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 12px; box-sizing: border-box; font-size: 15px;">
 
             <div>
                 <div style="font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold;">📆 기간</div>
@@ -465,7 +465,7 @@ const sortedTags = userEvents.filter(ev => !ev.isHoliday).sort((a, b) =>
 
     // 3. 화면 출력 (날짜 -> 근무 -> 공휴일 이름 -> 일반 일정 순서)
 html += `
-    <div class="${dayClass}" ondblclick="openModal('${dateStr}')">
+    <div class="${dayClass}" onclick="openModal('${dateStr}')">
         <span class="date-num">${d}</span>
         <div class="event-container">
             ${sortedTags.filter(ev => ev.isWork).map(ev => tagHtml(ev, dateStr, dayOfWeek, d)).join('')}
@@ -746,6 +746,10 @@ window.openYearlyView = async () => {
         document.getElementById('end-date').value = keyToInput(ev.end || selectedDate);
         editIndex = i;
     };
+    // 입력칸에서 Enter = 저장 (한글 조합 중 Enter는 무시)
+    document.getElementById('event-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); window.addEvent(); }
+    });
     window.selectColor = (c, el) => { selectedColor = c; document.querySelectorAll('.color-btn').forEach(b => b.style.border = 'none'); el.style.border = '2px solid #333'; };
     window.changeMonth = (n) => { currentMonth += n; if (currentMonth < 0) { currentMonth = 11; currentYear--; } else if (currentMonth > 11) { currentMonth = 0; currentYear++; } renderCalendar(); };
     window.goToday = () => { const n = new Date(); currentYear = n.getFullYear(); currentMonth = n.getMonth(); renderCalendar(); };
