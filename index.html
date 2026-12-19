@@ -121,6 +121,7 @@
     .color-btn.selected { border: 3px solid #333; }
     .modal-item { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; margin-bottom:6px; border-radius:10px; border: 2px solid transparent; }
     .modal-item.editing { border-color: #333; }
+    .inline-input { flex: 1; min-width: 0; font-size: 15px; padding: 6px 8px; border: 1px solid #888; border-radius: 6px; background: rgba(255,255,255,0.9); font-family: inherit; box-sizing: border-box; }
     #edit-banner { display:none; align-items:center; justify-content:space-between; background:#fff8e1; border:1px solid #ffe082; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:bold; color:#8d6e00; }
     #edit-banner button { border:none; background:none; color:#1e88e5; font-weight:bold; cursor:pointer; font-size:13px; }
     #modal { width: min(92vw, 340px); max-height: 90vh; overflow-y: auto; box-sizing: border-box; }
@@ -600,10 +601,11 @@ window.deletePattern = async function() {
             document.getElementById('end-date').value = keyToInput(selectedDate);
         }
         document.getElementById('edit-banner').style.display = 'none';
+        document.getElementById('event-input').style.display = '';
         document.getElementById('save-btn').innerText = '➕ 일정 추가';
         document.querySelectorAll('.modal-item').forEach(el => el.classList.remove('editing'));
     }
-    window.cancelEdit = () => resetForm();
+    window.cancelEdit = () => { resetForm(); window.updateModalList(); };
 
     // d: 날짜, editIdx: 달력에서 일정을 바로 눌렀을 때 그 일정 번호
     window.openModal = (d, editIdx) => {
@@ -633,7 +635,11 @@ window.deletePattern = async function() {
             const icon = ev.isHoliday ? `<span style="color:#e53935; margin-right:5px;">🚩</span>` : '';
             const workLabel = ev.isWork ? '[근무] ' : '';
             const range = ev.groupId ? ` <span style="font-size:11px; color:#666;">📆 ${shortDate(ev.start)}~${shortDate(ev.end)}</span>` : '';
-            return `<div class="modal-item${i === editIndex ? ' editing' : ''}" data-idx="${i}" style="background:${ev.isHoliday ? '#fff5f5' : safeColor(ev.color)};">
+            if (i === editIndex) return `<div class="modal-item editing" data-idx="${i}" style="background:${ev.isHoliday ? '#fff5f5' : safeColor(ev.color)};">
+                    <input type="text" id="inline-input" class="inline-input" maxlength="100" enterkeyhint="done" value="${esc(ev.text)}">
+                    <button onclick="deleteEvent(${i})" style="border:none; background:none; color:#999; cursor:pointer; font-size:20px; padding:0 5px;">&times;</button>
+                </div>`;
+            return `<div class="modal-item" data-idx="${i}" style="background:${ev.isHoliday ? '#fff5f5' : safeColor(ev.color)};">
                     <span onclick="prepareEdit(${i})" style="cursor:pointer; flex:1; font-size:15px; font-weight:${ev.isHoliday ? 'bold' : 'normal'}; color:${ev.isHoliday ? '#c62828' : '#333'};">
                         ${icon}${workLabel}${esc(ev.text)}${range} <span style="font-size:11px; color:#999;">✏️</span>
                     </span>
@@ -643,7 +649,7 @@ window.deletePattern = async function() {
     };
 
     window.addEvent = async () => {
-        const input = document.getElementById('event-input');
+        const input = document.getElementById(editIndex !== null && document.getElementById('inline-input') ? 'inline-input' : 'event-input');
         const val = input.value.trim();
         if (!val) { input.focus(); return; }
         const sVal = document.getElementById('start-date').value || keyToInput(selectedDate);
@@ -788,22 +794,24 @@ window.openYearlyView = async () => {
         const ev = (data[selectedDate] || [])[i];
         if (!ev) return;
         editIndex = i;
-        document.getElementById('event-input').value = ev.text;
         document.getElementById('is-holiday').checked = !!ev.isHoliday;
         document.getElementById('start-date').value = keyToInput(ev.start || selectedDate);
         document.getElementById('end-date').value = keyToInput(ev.end || selectedDate);
         window.selectColor(ev.color || selectedColor);
         document.getElementById('edit-banner').style.display = 'flex';
         document.getElementById('save-btn').innerText = '💾 수정 저장';
-        document.querySelectorAll('.modal-item').forEach(el => el.classList.toggle('editing', Number(el.dataset.idx) === i));
+        document.getElementById('event-input').style.display = 'none';
+        window.updateModalList();
+        const inl = document.getElementById('inline-input');
+        if (inl) { inl.focus(); inl.setSelectionRange(inl.value.length, inl.value.length); }
     };
     // Enter = 저장. 한글 입력 중에도 한 번에 저장되도록 '눌렀다 뗄 때' 저장
     // (알림창을 Enter로 닫을 때 다시 저장되지 않게, 입력칸에서 누른 Enter만 처리)
     let enterDown = false;
-    const eventInput = document.getElementById('event-input');
-    eventInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); enterDown = true; } });
-    eventInput.addEventListener('keyup', (e) => {
-        if ((e.key === 'Enter' || e.keyCode === 13) && enterDown) { enterDown = false; window.addEvent(); }
+    const isTextInput = (t) => t && (t.id === 'event-input' || t.id === 'inline-input');
+    document.addEventListener('keydown', (e) => { if (isTextInput(e.target) && (e.key === 'Enter' || e.keyCode === 13)) { e.preventDefault(); enterDown = true; } });
+    document.addEventListener('keyup', (e) => {
+        if (isTextInput(e.target) && (e.key === 'Enter' || e.keyCode === 13) && enterDown) { enterDown = false; window.addEvent(); }
     });
     window.selectColor = (c) => {
         selectedColor = safeColor(c);
