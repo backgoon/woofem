@@ -113,8 +113,17 @@
     /* 기간 일정 제목은 막대 길이만큼 옆 칸 위로 이어서 표시 */
     .event-tag.multi.has-text { overflow: visible; position: relative; z-index: 2; }
     .event-tag.multi .multi-text { pointer-events: none; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .range-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
-    .range-row input[type="date"] { flex: 1; min-width: 120px; padding: 10px; border: 2px solid #eee; border-radius: 10px; font-size: 14px; font-family: inherit; }
+    .range-row { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+    .range-row label { display: flex; align-items: center; gap: 8px; }
+    .range-row label span { width: 32px; flex: 0 0 32px; color: #555; font-weight: bold; font-size: 13px; }
+    .range-row input[type="date"] { flex: 1; min-width: 0; width: 100%; padding: 8px 10px; border: 2px solid #eee; border-radius: 10px; font-size: 15px; font-family: inherit; box-sizing: border-box; background: white; color: #333; }
+    .color-btn { width: 34px; height: 34px; border-radius: 50%; cursor: pointer; box-sizing: border-box; }
+    .color-btn.selected { border: 3px solid #333; }
+    .modal-item { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; margin-bottom:6px; border-radius:10px; border: 2px solid transparent; }
+    .modal-item.editing { border-color: #333; }
+    #edit-banner { display:none; align-items:center; justify-content:space-between; background:#fff8e1; border:1px solid #ffe082; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:bold; color:#8d6e00; }
+    #edit-banner button { border:none; background:none; color:#1e88e5; font-weight:bold; cursor:pointer; font-size:13px; }
+    #modal { width: min(92vw, 340px); max-height: 90vh; overflow-y: auto; box-sizing: border-box; }
 
     /* 모달 사이즈 복구 (홀브 영상 기준: 가로 확장) */
     .modal { 
@@ -228,33 +237,29 @@
         <div style="font-size: 14px; color: #555; margin-bottom: 10px; font-weight: bold;">📅 등록된 일정 목록</div>
         <div id="modal-list" style="margin-bottom:20px; max-height:200px; overflow-y:auto; border: 1px solid #ddd; padding: 12px; border-radius: 12px; background: #fafafa;"></div>
         
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-            <input type="text" id="event-input" maxlength="100" placeholder="일정 내용 입력 후 Enter" enterkeyhint="done" style="width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 12px; box-sizing: border-box; font-size: 15px;">
-
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div id="edit-banner"><span>✏️ 일정 수정 중</span><button onclick="cancelEdit()">새 일정 입력으로</button></div>
+            <input type="text" id="event-input" maxlength="100" placeholder="일정 내용 입력 후 Enter" enterkeyhint="done" style="width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 10px; box-sizing: border-box; font-size: 15px;">
             <div>
-                <div style="font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold;">📆 기간</div>
+                <div style="font-size: 13px; color: #555; margin-bottom: 6px; font-weight: bold;">📆 기간</div>
                 <div class="range-row">
-                    <input type="date" id="start-date">
-                    <span>~</span>
-                    <input type="date" id="end-date">
+                    <label><span>시작</span><input type="date" id="start-date"></label>
+                    <label><span>종료</span><input type="date" id="end-date"></label>
                 </div>
-                <div style="font-size: 12px; color: #999; margin-top: 4px;">여러 날 일정이면 종료일만 바꿔 주세요 (예: 1일~5일 교육)</div>
+                <div style="font-size: 11px; color: #999; margin-top: 4px;">여러 날 일정이면 종료일만 바꿔 주세요 (예: 1일~5일 교육)</div>
             </div>
-
-            <div style="display: flex; gap: 15px; justify-content: center; margin: 5px 0;">
-                <div class="color-btn" onclick="selectColor('#ffdce0', this)" style="background:#ffdce0; width:38px; height:38px; border-radius:50%; cursor:pointer; border:2px solid #333;"></div>
-                <div class="color-btn" onclick="selectColor('#e2f0cb', this)" style="background:#e2f0cb; width:38px; height:38px; border-radius:50%; cursor:pointer;"></div>
-                <div class="color-btn" onclick="selectColor('#c7ceea', this)" style="background:#c7ceea; width:38px; height:38px; border-radius:50%; cursor:pointer;"></div>
-                <div class="color-btn" onclick="selectColor('#f7d1ba', this)" style="background:#f7d1ba; width:38px; height:38px; border-radius:50%; cursor:pointer;"></div>
+            <div style="display: flex; gap: 12px; justify-content: center; margin: 4px 0;">
+                <div class="color-btn" data-color="#ffdce0" onclick="selectColor('#ffdce0')" style="background:#ffdce0;"></div>
+                <div class="color-btn" data-color="#e2f0cb" onclick="selectColor('#e2f0cb')" style="background:#e2f0cb;"></div>
+                <div class="color-btn" data-color="#c7ceea" onclick="selectColor('#c7ceea')" style="background:#c7ceea;"></div>
+                <div class="color-btn" data-color="#f7d1ba" onclick="selectColor('#f7d1ba')" style="background:#f7d1ba;"></div>
             </div>
-            
-            <div style="display: flex; align-items: center; gap: 10px; background: #fff4f4; padding: 12px; border-radius: 10px;">
-    <input type="checkbox" id="is-holiday" style="width:20px; height:20px; cursor:pointer;">
-    <label for="is-holiday" style="color: #e53935; font-weight: bold; font-size: 14px; cursor: pointer;">이 일정을 공휴일(빨간날)로 지정</label>
-</div>
-
-<button class="add-btn" onclick="addEvent()">추가 / 수정 저장</button>
-<div onclick="closeAll()" style="text-align:center; margin-top:10px; color:#aaa; cursor:pointer; font-size:14px;">취소하고 닫기</div>
+            <div style="display: flex; align-items: center; gap: 10px; background: #fff4f4; padding: 10px; border-radius: 10px;">
+                <input type="checkbox" id="is-holiday" style="width:20px; height:20px; cursor:pointer;">
+                <label for="is-holiday" style="color: #e53935; font-weight: bold; font-size: 14px; cursor: pointer;">이 일정을 공휴일(빨간날)로 지정</label>
+            </div>
+            <button class="add-btn" id="save-btn" onclick="addEvent()">➕ 일정 추가</button>
+            <div onclick="closeAll()" style="text-align:center; margin-top:6px; color:#aaa; cursor:pointer; font-size:14px;">닫기</div>
         </div>
     </div>
 
@@ -324,9 +329,10 @@
         }
     };
     // 달력 칸에 들어갈 일정 태그 1개
-    const tagHtml = (ev, dateStr, dayOfWeek, d) => {
+    const tagHtml = (ev, dateStr, dayOfWeek, d, idx) => {
         const bg = safeColor(ev.color);
-        if (!ev.groupId) return `<span class="event-tag" style="background:${bg}; display:block;">${esc(ev.text)}</span>`;
+        const click = `onclick="event.stopPropagation(); openModal('${dateStr}', ${idx})"`;
+        if (!ev.groupId) return `<span class="event-tag" ${click} style="background:${bg}; display:block;">${esc(ev.text)}</span>`;
         const isStart = ev.start === dateStr, isEnd = ev.end === dateStr;
         // 글자는 시작일, 매주 일요일, 매달 1일에만 표시 (나머지는 색 막대로 이어짐)
         const showText = isStart || dayOfWeek === 0 || d === 1;
@@ -343,7 +349,7 @@
         const label = showText
             ? `<span class="multi-text" style="width: calc(${span} * 100% + ${span - 1} * 4px);">${esc(ev.text)}</span>`
             : '&nbsp;';
-        return `<span class="event-tag multi${l ? ' start' : ''}${r ? ' end' : ''}${showText ? ' has-text' : ''}" style="background:${bg};" title="${esc(ev.text)} (${shortDate(ev.start)}~${shortDate(ev.end)})">${label}</span>`;
+        return `<span class="event-tag multi${l ? ' start' : ''}${r ? ' end' : ''}${showText ? ' has-text' : ''}" ${click} style="background:${bg};" title="${esc(ev.text)} (${shortDate(ev.start)}~${shortDate(ev.end)})">${label}</span>`;
     };
 
     // [홀브 이식] 음력/양력 공휴일 계산기 로직
@@ -490,14 +496,14 @@ html += `
     <div class="${dayClass}" onclick="openModal('${dateStr}')">
         <span class="date-num">${d}</span>
         <div class="event-container">
-            ${sortedTags.filter(ev => ev.isWork).map(ev => tagHtml(ev, dateStr, dayOfWeek, d)).join('')}
+            ${sortedTags.filter(ev => ev.isWork).map(ev => tagHtml(ev, dateStr, dayOfWeek, d, userEvents.indexOf(ev))).join('')}
 
             ${holidayName ? `
                 <span class="holiday-label">
                     ${esc(holidayName)}
                 </span>` : ''}
 
-            ${sortedTags.filter(ev => !ev.isWork).map(ev => tagHtml(ev, dateStr, dayOfWeek, d)).join('')}
+            ${sortedTags.filter(ev => !ev.isWork).map(ev => tagHtml(ev, dateStr, dayOfWeek, d, userEvents.indexOf(ev))).join('')}
         </div>
     </div>`;
 }
@@ -584,53 +590,62 @@ window.deletePattern = async function() {
     }
 };
     
-    window.openModal = (d) => {
-        selectedDate = d; editIndex = null; document.getElementById('event-input').value = '';
+    // 입력칸을 '새 일정' 상태로 되돌림
+    function resetForm() {
+        editIndex = null;
+        document.getElementById('event-input').value = '';
         document.getElementById('is-holiday').checked = false;
-        document.getElementById('start-date').value = keyToInput(d);
-        document.getElementById('end-date').value = keyToInput(d);
+        if (selectedDate) {
+            document.getElementById('start-date').value = keyToInput(selectedDate);
+            document.getElementById('end-date').value = keyToInput(selectedDate);
+        }
+        document.getElementById('edit-banner').style.display = 'none';
+        document.getElementById('save-btn').innerText = '➕ 일정 추가';
+        document.querySelectorAll('.modal-item').forEach(el => el.classList.remove('editing'));
+    }
+    window.cancelEdit = () => resetForm();
+
+    // d: 날짜, editIdx: 달력에서 일정을 바로 눌렀을 때 그 일정 번호
+    window.openModal = (d, editIdx) => {
+        selectedDate = d;
+        resetForm();
+        window.selectColor(selectedColor);
         const p = d.split('-');
         document.getElementById('modal-date-display').innerText = `${p[0]}년 ${p[1]}월 ${p[2]}일`;
         document.getElementById('modal').style.display = 'block';
         document.getElementById('overlay').style.display = 'block';
         window.updateModalList();
+        if (editIdx !== undefined) window.prepareEdit(editIdx);
+        else if (window.innerWidth > 768) document.getElementById('event-input').focus();
     };
 
-window.updateModalList = () => {
-        const div = document.getElementById('modal-list'); 
-        div.innerHTML = '';
+    window.updateModalList = () => {
+        const div = document.getElementById('modal-list');
         const events = data[selectedDate] || [];
-
-        // 정렬: 공휴일 -> 근무 -> 일반 일정
-        const sorted = [...events].sort((a, b) => {
-            if (a.isHoliday !== b.isHoliday) return a.isHoliday ? -1 : 1;
-            if (a.isWork !== b.isWork) return a.isWork ? -1 : 1;
-            return 0;
-        });
-
         if (events.length === 0) {
             div.innerHTML = '<div style="text-align:center; color:#ccc; font-size:14px; padding:20px;">등록된 일정이 없습니다.</div>';
             return;
         }
-
-        sorted.forEach((ev) => {
-            // 삭제/수정을 위해 원본 배열에서의 실제 위치(index)를 정확히 찾음
-            const originalIndex = events.indexOf(ev); 
+        // 정렬: 공휴일 -> 근무 -> 일반 일정
+        const sorted = events.map((ev, i) => ({ ev, i })).sort((a, b) =>
+            ((b.ev.isHoliday ? 1 : 0) - (a.ev.isHoliday ? 1 : 0)) || ((b.ev.isWork ? 1 : 0) - (a.ev.isWork ? 1 : 0)));
+        div.innerHTML = sorted.map(({ ev, i }) => {
             const icon = ev.isHoliday ? `<span style="color:#e53935; margin-right:5px;">🚩</span>` : '';
             const workLabel = ev.isWork ? '[근무] ' : '';
-            const rangeLabel = ev.groupId ? ` <span style="font-size:12px; color:#666;">📆 ${shortDate(ev.start)}~${shortDate(ev.end)}</span>` : '';
-
-            div.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; background:${ev.isHoliday ? '#fff5f5' : safeColor(ev.color)}; padding:10px; margin-bottom:8px; border-radius:10px; border:1px solid #eee;">
-                <span onclick="prepareEdit(${originalIndex})" style="cursor:pointer; flex:1; font-size:15px;">
-                    ${icon}${workLabel}${esc(ev.text)}${rangeLabel}
-                </span>
-                <button onclick="deleteEvent(${originalIndex})" style="border:none; background:none; color:#ff85a1; cursor:pointer; font-size:22px; font-weight:bold;">&times;</button>
-            </div>`;
-        });
+            const range = ev.groupId ? ` <span style="font-size:11px; color:#666;">📆 ${shortDate(ev.start)}~${shortDate(ev.end)}</span>` : '';
+            return `<div class="modal-item${i === editIndex ? ' editing' : ''}" data-idx="${i}" style="background:${ev.isHoliday ? '#fff5f5' : safeColor(ev.color)};">
+                    <span onclick="prepareEdit(${i})" style="cursor:pointer; flex:1; font-size:15px; font-weight:${ev.isHoliday ? 'bold' : 'normal'}; color:${ev.isHoliday ? '#c62828' : '#333'};">
+                        ${icon}${workLabel}${esc(ev.text)}${range} <span style="font-size:11px; color:#999;">✏️</span>
+                    </span>
+                    <button onclick="deleteEvent(${i})" style="border:none; background:none; color:#ff85a1; cursor:pointer; font-size:22px; font-weight:bold; padding:0 5px;">&times;</button>
+                </div>`;
+        }).join('');
     };
 
     window.addEvent = async () => {
-        const val = document.getElementById('event-input').value.trim(); if (!val) return;
+        const input = document.getElementById('event-input');
+        const val = input.value.trim();
+        if (!val) { input.focus(); return; }
         const sVal = document.getElementById('start-date').value || keyToInput(selectedDate);
         const eVal = document.getElementById('end-date').value || sVal;
         const s = inputToDate(sVal), e = inputToDate(eVal);
@@ -638,40 +653,42 @@ window.updateModalList = () => {
         const days = Math.round((e - s) / 86400000) + 1;
         if (days > 366) { alert('기간은 최대 1년까지 지정할 수 있습니다.'); return; }
 
-        const base = { text: val, color: selectedColor, isHoliday: document.getElementById('is-holiday').checked, isWork: false };
+        const old = (editIndex !== null && data[selectedDate]) ? data[selectedDate][editIndex] : null;
+        // 근무 일정을 고칠 때는 근무 표시를 그대로 유지
+        const base = { text: val, color: selectedColor, isHoliday: document.getElementById('is-holiday').checked, isWork: !!(old && old.isWork) };
+        const backup = JSON.stringify(data);
 
-        // 수정 중이면 기존 일정을 먼저 지우고 새로 넣음 (기간 일정이면 전체 기간을 지움)
-        if (editIndex !== null && data[selectedDate] && data[selectedDate][editIndex]) {
-            const old = data[selectedDate][editIndex];
+        // 수정 중이면 기존 일정을 먼저 정리 (기간 일정이면 전체 기간을 지움)
+        const inPlace = old && !old.groupId && days === 1 && dateToKey(s) === selectedDate;
+        if (old) {
             if (old.groupId) removeGroup(old.groupId);
-            else if (days === 1 && dateToKey(s) === selectedDate) { data[selectedDate][editIndex] = base; base._done = true; }
-            else data[selectedDate].splice(editIndex, 1);
+            else if (inPlace) data[selectedDate][editIndex] = base;
+            else { data[selectedDate].splice(editIndex, 1); if (!data[selectedDate].length) delete data[selectedDate]; }
         }
 
-        if (base._done) {
-            delete base._done; // 하루 일정 제자리 수정 완료
-        } else if (days === 1) {
-            const k = dateToKey(s);
-            (data[k] = data[k] || []).push(base);
-        } else {
-            // 여러 날 일정: 기간의 모든 날짜에 같은 groupId로 저장
-            const groupId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-            const startKey = dateToKey(s), endKey = dateToKey(e);
-            for (let i = 0; i < days; i++) {
-                const k = dateToKey(new Date(s.getFullYear(), s.getMonth(), s.getDate() + i));
-                (data[k] = data[k] || []).push({ ...base, groupId, start: startKey, end: endKey });
+        if (!inPlace) {
+            if (days === 1) {
+                const k = dateToKey(s);
+                (data[k] = data[k] || []).push(base);
+            } else {
+                // 여러 날 일정: 기간의 모든 날짜에 같은 groupId로 저장
+                const groupId = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+                const startKey = dateToKey(s), endKey = dateToKey(e);
+                for (let i = 0; i < days; i++) {
+                    const k = dateToKey(new Date(s.getFullYear(), s.getMonth(), s.getDate() + i));
+                    (data[k] = data[k] || []).push({ ...base, groupId, start: startKey, end: endKey });
+                }
             }
         }
 
         try {
             await setDoc(doc(db, "work_planner", "data"), data);
         } catch (err) {
-            console.error(err); alert("저장 중 오류가 발생했습니다."); return;
+            console.error(err); data = JSON.parse(backup);
+            alert("저장 중 오류가 발생했습니다."); return;
         }
-        editIndex = null; document.getElementById('event-input').value = '';
-        document.getElementById('start-date').value = keyToInput(selectedDate);
-        document.getElementById('end-date').value = keyToInput(selectedDate);
-        window.updateModalList(); // 홀브 방식: 저장 후 바로 목록 갱신
+        window.closeAll(); // 저장하면 창 닫기
+        renderCalendar();
     };
 
 window.openYearlyView = async () => {
@@ -747,26 +764,38 @@ window.openYearlyView = async () => {
     }
 };
 
-    window.closeAll = () => { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); document.getElementById('overlay').style.display = 'none'; document.querySelector('.memo-container').classList.remove('active'); };
+    window.closeAll = () => { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); document.getElementById('overlay').style.display = 'none'; document.querySelector('.memo-container').classList.remove('active'); resetForm(); };
     window.openPatternModal = () => { document.getElementById('pattern-modal').style.display = 'block'; document.getElementById('overlay').style.display = 'block'; };
     window.deleteEvent = async (i) => {
-        const ev = data[selectedDate][i];
+        const ev = (data[selectedDate] || [])[i];
+        if (!ev) return;
+        const backup = JSON.stringify(data);
         if (ev.groupId) {
             if (!confirm(`'${ev.text}'은(는) ${shortDate(ev.start)} ~ ${shortDate(ev.end)} 기간 일정입니다.\n전체 기간을 삭제할까요?`)) return;
             removeGroup(ev.groupId);
         } else {
+            if (!confirm(`'${ev.text}' 일정을 삭제할까요?`)) return;
             data[selectedDate].splice(i, 1);
+            if (!data[selectedDate].length) delete data[selectedDate];
         }
-        editIndex = null;
-        await setDoc(doc(db, "work_planner", "data"), data); window.updateModalList();
+        try { await setDoc(doc(db, "work_planner", "data"), data); }
+        catch (err) { console.error(err); data = JSON.parse(backup); alert('삭제 중 오류가 발생했습니다.'); return; }
+        resetForm();
+        window.updateModalList();
+        renderCalendar();
     };
     window.prepareEdit = (i) => {
-        const ev = data[selectedDate][i];
+        const ev = (data[selectedDate] || [])[i];
+        if (!ev) return;
+        editIndex = i;
         document.getElementById('event-input').value = ev.text;
-        document.getElementById('is-holiday').checked = ev.isHoliday;
+        document.getElementById('is-holiday').checked = !!ev.isHoliday;
         document.getElementById('start-date').value = keyToInput(ev.start || selectedDate);
         document.getElementById('end-date').value = keyToInput(ev.end || selectedDate);
-        editIndex = i;
+        window.selectColor(ev.color || selectedColor);
+        document.getElementById('edit-banner').style.display = 'flex';
+        document.getElementById('save-btn').innerText = '💾 수정 저장';
+        document.querySelectorAll('.modal-item').forEach(el => el.classList.toggle('editing', Number(el.dataset.idx) === i));
     };
     // Enter = 저장. 한글 입력 중에도 한 번에 저장되도록 '눌렀다 뗄 때' 저장
     // (알림창을 Enter로 닫을 때 다시 저장되지 않게, 입력칸에서 누른 Enter만 처리)
@@ -776,7 +805,15 @@ window.openYearlyView = async () => {
     eventInput.addEventListener('keyup', (e) => {
         if ((e.key === 'Enter' || e.keyCode === 13) && enterDown) { enterDown = false; window.addEvent(); }
     });
-    window.selectColor = (c, el) => { selectedColor = c; document.querySelectorAll('.color-btn').forEach(b => b.style.border = 'none'); el.style.border = '2px solid #333'; };
+    window.selectColor = (c) => {
+        selectedColor = safeColor(c);
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('selected', b.dataset.color === selectedColor));
+    };
+    // 시작일을 바꾸면 종료일이 시작일보다 앞서지 않게 맞춤
+    document.getElementById('start-date').addEventListener('change', (e) => {
+        const end = document.getElementById('end-date');
+        if (!end.value || end.value < e.target.value) end.value = e.target.value;
+    });
     window.changeMonth = (n) => { currentMonth += n; if (currentMonth < 0) { currentMonth = 11; currentYear--; } else if (currentMonth > 11) { currentMonth = 0; currentYear++; } renderCalendar(); };
     window.goToday = () => { const n = new Date(); currentYear = n.getFullYear(); currentMonth = n.getMonth(); renderCalendar(); };
     window.toggleMemo = (e) => { if (window.innerWidth <= 768) { document.querySelector('.memo-container').classList.toggle('active'); document.getElementById('overlay').style.display = document.querySelector('.memo-container').classList.contains('active') ? 'block' : 'none'; } };
