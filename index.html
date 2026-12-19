@@ -31,7 +31,7 @@
 .day {
     width: 100% !important;
     min-width: 0 !important; /* 내부 글자 때문에 넓어지는 것 방지 */
-    overflow: hidden !important; /* 넘치는 글자는 숨기거나 줄바꿈 처리 */
+    overflow: visible !important; /* 기간 일정 막대·제목이 옆 칸으로 이어지도록 (폭 고정은 min-width:0이 담당) */
     box-sizing: border-box;
     border: 0.5px solid #eee; /* 칸 구분을 명확히 */
     position: relative;
@@ -106,10 +106,13 @@
     .work-tag { border-left: 3px solid var(--blue); font-weight: 800; background: #f0f4f8 !important; }
 
     /* 여러 날 일정(기간 일정): 이어진 막대처럼 보이게 */
-    .event-tag.multi { max-width: none !important; flex: 0 0 auto; width: calc(100% + 18px) !important; margin-left: -9px; margin-right: -9px; border-radius: 0; box-shadow: none; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; font-weight: bold; box-sizing: border-box; }
-    .event-tag.multi.start { margin-left: 0; width: calc(100% + 9px) !important; border-radius: 4px 0 0 4px; }
-    .event-tag.multi.end { margin-right: 0; width: calc(100% + 9px) !important; border-radius: 0 4px 4px 0; }
+    .event-tag.multi { --bleed: 9px; max-width: none !important; flex: 0 0 auto; width: calc(100% + var(--bleed) * 2) !important; margin-left: calc(var(--bleed) * -1); margin-right: calc(var(--bleed) * -1); border-radius: 0; box-shadow: none; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; font-weight: bold; box-sizing: border-box; }
+    .event-tag.multi.start { margin-left: 0; width: calc(100% + var(--bleed)) !important; border-radius: 4px 0 0 4px; }
+    .event-tag.multi.end { margin-right: 0; width: calc(100% + var(--bleed)) !important; border-radius: 0 4px 4px 0; }
     .event-tag.multi.start.end { width: 100% !important; border-radius: 4px; }
+    /* 기간 일정 제목은 막대 길이만큼 옆 칸 위로 이어서 표시 */
+    .event-tag.multi.has-text { overflow: visible; position: relative; z-index: 2; }
+    .event-tag.multi .multi-text { pointer-events: none; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .range-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
     .range-row input[type="date"] { flex: 1; min-width: 120px; padding: 10px; border: 2px solid #eee; border-radius: 10px; font-size: 14px; font-family: inherit; }
 
@@ -168,8 +171,14 @@
                 content: '📝'; 
                 font-size: 18px; /* 아이콘 크기도 살짝 축소 */
             }
-         .grid { grid-template-columns: repeat(7, minmax(12.5%, 1fr)); gap: 1px; }
-        .day { min-height: 90px; padding: 3px; }
+         .grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+        .day { min-height: 90px; padding: 2px 1px; }
+        /* 칸을 넓히려고 바깥 여백을 줄임 */
+        body { padding: 6px 3px; }
+        .calendar-card { padding: 3px; border-width: 1px; border-radius: 10px; }
+        .event-container { padding: 0; gap: 2px; }
+        .event-tag { max-width: 100%; }
+        .event-tag.multi { --bleed: 2px; }
         .modal { width: 90%; padding: 20px; }
     }
 
@@ -220,7 +229,7 @@
         <div id="modal-list" style="margin-bottom:20px; max-height:200px; overflow-y:auto; border: 1px solid #ddd; padding: 12px; border-radius: 12px; background: #fafafa;"></div>
         
         <div style="display: flex; flex-direction: column; gap: 12px;">
-            <input type="text" id="event-input" maxlength="100" placeholder="일정 내용을 입력하세요" style="width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 12px; box-sizing: border-box; font-size: 15px;">
+            <input type="text" id="event-input" maxlength="100" placeholder="일정 내용 입력 후 Enter" enterkeyhint="done" style="width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 12px; box-sizing: border-box; font-size: 15px;">
 
             <div>
                 <div style="font-size: 14px; color: #555; margin-bottom: 6px; font-weight: bold;">📆 기간</div>
@@ -321,7 +330,20 @@
         const isStart = ev.start === dateStr, isEnd = ev.end === dateStr;
         // 글자는 시작일, 매주 일요일, 매달 1일에만 표시 (나머지는 색 막대로 이어짐)
         const showText = isStart || dayOfWeek === 0 || d === 1;
-        return `<span class="event-tag multi${isStart ? ' start' : ''}${isEnd ? ' end' : ''}" style="background:${bg};" title="${esc(ev.text)} (${shortDate(ev.start)}~${shortDate(ev.end)})">${showText ? esc(ev.text) : '&nbsp;'}</span>`;
+        // 주의 첫날(일)·마지막날(토)에는 칸 밖으로 넘치지 않게 끝을 둥글게
+        const l = isStart || dayOfWeek === 0, r = isEnd || dayOfWeek === 6;
+        // 제목이 이번 주(또는 이번 달) 막대 길이만큼 옆 칸까지 이어서 보이도록 칸 수 계산
+        let span = 1;
+        if (showText) {
+            const [y, m] = dateStr.split('-').map(Number);
+            const lastDay = new Date(y, m, 0).getDate();
+            const endN = keyNum(ev.end);
+            while (dayOfWeek + span <= 6 && d + span <= lastDay && keyNum(dateToKey(new Date(y, m - 1, d + span))) <= endN) span++;
+        }
+        const label = showText
+            ? `<span class="multi-text" style="width: calc(${span} * 100% + ${span - 1} * 4px);">${esc(ev.text)}</span>`
+            : '&nbsp;';
+        return `<span class="event-tag multi${l ? ' start' : ''}${r ? ' end' : ''}${showText ? ' has-text' : ''}" style="background:${bg};" title="${esc(ev.text)} (${shortDate(ev.start)}~${shortDate(ev.end)})">${label}</span>`;
     };
 
     // [홀브 이식] 음력/양력 공휴일 계산기 로직
@@ -465,7 +487,7 @@ const sortedTags = userEvents.filter(ev => !ev.isHoliday).sort((a, b) =>
 
     // 3. 화면 출력 (날짜 -> 근무 -> 공휴일 이름 -> 일반 일정 순서)
 html += `
-    <div class="${dayClass}" ondblclick="openModal('${dateStr}')">
+    <div class="${dayClass}" onclick="openModal('${dateStr}')">
         <span class="date-num">${d}</span>
         <div class="event-container">
             ${sortedTags.filter(ev => ev.isWork).map(ev => tagHtml(ev, dateStr, dayOfWeek, d)).join('')}
@@ -746,6 +768,10 @@ window.openYearlyView = async () => {
         document.getElementById('end-date').value = keyToInput(ev.end || selectedDate);
         editIndex = i;
     };
+    // 입력칸에서 Enter = 저장 (한글 조합 중 Enter는 무시)
+    document.getElementById('event-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); window.addEvent(); }
+    });
     window.selectColor = (c, el) => { selectedColor = c; document.querySelectorAll('.color-btn').forEach(b => b.style.border = 'none'); el.style.border = '2px solid #333'; };
     window.changeMonth = (n) => { currentMonth += n; if (currentMonth < 0) { currentMonth = 11; currentYear--; } else if (currentMonth > 11) { currentMonth = 0; currentYear++; } renderCalendar(); };
     window.goToday = () => { const n = new Date(); currentYear = n.getFullYear(); currentMonth = n.getMonth(); renderCalendar(); };
