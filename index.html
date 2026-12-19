@@ -203,6 +203,10 @@
     #login-msg { margin-top: 14px; font-size: 13px; color: #e53935; line-height: 1.5; min-height: 1em; }
     .account-bar { text-align: center; font-size: 12px; color: #999; margin: 12px 0 4px; }
     .account-bar a { color: var(--pink); cursor: pointer; text-decoration: underline; margin-left: 6px; }
+    /* 전체 일정에서 이동한 날짜 강조 */
+    .yearly-row:active { background: #fff0f4; }
+    .day.flash { animation: flashDay 2s ease; }
+    @keyframes flashDay { 0%, 70% { box-shadow: inset 0 0 0 3px #ff85a1; background: #fff0f4; } 100% { box-shadow: none; } }
 </style>
 </head>
 <body>
@@ -697,6 +701,20 @@ window.deletePattern = async function() {
         renderCalendar();
     };
 
+// 전체 일정에서 일정을 누르면 그 달로 이동하고 그 날짜를 잠깐 강조
+window.goToDate = async (m, d) => {
+    if (window.closeYearlyView) window.closeYearlyView();
+    else window.closeAll();
+    currentMonth = m - 1;
+    await renderCalendar();
+    const cell = document.querySelector(`.day[onclick="openModal('${currentYear}-${m}-${d}')"]`);
+    if (cell) {
+        cell.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        cell.classList.remove('flash'); void cell.offsetWidth; cell.classList.add('flash');
+        setTimeout(() => cell.classList.remove('flash'), 2000);
+    }
+};
+
 window.openYearlyView = async () => {
     const container = document.getElementById('yearly-list-container'); 
     container.innerHTML = '<div style="text-align:center; padding:20px;">데이터 로딩 중...</div>';
@@ -758,7 +776,7 @@ window.openYearlyView = async () => {
 
             if (combined.length > 0) {
                 const isRed = fixH || dayEvents.some(ev => ev.isHoliday);
-                mHtml += `<div style="display:flex; padding:8px 5px; border-bottom:1px solid #f2f2f2; font-size:14px; align-items:flex-start;">
+                mHtml += `<div class="yearly-row" onclick="goToDate(${m}, ${d})" title="${m}월로 이동" style="display:flex; padding:8px 5px; border-bottom:1px solid #f2f2f2; font-size:14px; align-items:flex-start; cursor:pointer;">
                     <span style="width:40px; font-weight:800; color:${isRed ? '#e53935' : '#555'};">${d}일</span>
                     <span style="flex:1; line-height:1.4;">${combined.join(', ')}</span>
                 </div>`;
