@@ -100,7 +100,7 @@
         color: #333; 
         line-height: 1.4; 
         max-width: 95%; 
-        word-break: break-all; 
+        word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; /* 띄어쓰기 기준으로 줄바꿈, 줄 길이를 고르게 */
         white-space: normal; box-shadow: 0 1px 2px rgba(0,0,0,0.1); cursor: pointer; }
 
     .work-tag { border-left: 3px solid var(--blue); font-weight: 800; background: #f0f4f8 !important; }
@@ -154,7 +154,7 @@
     
     @media (max-width: 768px) {
 
-        .event-tag { display: block !important; font-size: 9px; letter-spacing: -1px; padding: 2px 1px; width: 100%; box-sizing: border-box; white-space: normal; word-break: break-all; line-height: 1.1; }
+        .event-tag { display: block !important; font-size: 9px; letter-spacing: -1px; padding: 2px 1px; width: 100%; box-sizing: border-box; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; line-height: 1.15; }
         .holiday-label { display: block !important; font-size: 9px; letter-spacing: -0.5px; }
     
         
